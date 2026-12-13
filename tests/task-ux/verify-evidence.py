@@ -21,6 +21,8 @@ PROJECTS = {
 
 REQUIRED_TITLE_PATTERNS = {
     "order navigation": r"mobile navigation is reachable and dismisses",
+    "order resize": r"^resizing from mobile to desktop closes navigation$",
+    "order direct detail": r"^direct detail link, missing order, and desktop navigation remain available$",
     "order selection": r"selection, details, empty recovery and hidden selected orders",
     "order long list": r"bulk selection remains reachable with a 20-record test data variant",
     "order alternate markup": r"task journey accepts a semantic section",
@@ -77,6 +79,10 @@ REQUIRED_TESTS.update({
 REQUIRED_TESTS.update({
     **{f"navigation task {width}": ("tests/task-ux/navigation.spec.cjs", "chromium", rf"^navigation workflow at {width}px preserves edit and browser history$") for width in (320,390,1280)},
     "navigation routes and roles": ("tests/task-ux/navigation.spec.cjs", "chromium", r"^navigation direct links refresh and local role guards$"),
+    **{f"navigation routes and roles at {width}px": (
+        "tests/task-ux/navigation.spec.cjs", "chromium",
+        rf"^navigation direct links refresh and local role guards at {width}px$",
+    ) for width in (320, 390)},
     "navigation rendered states": ("tests/task-ux/navigation.spec.cjs", "chromium", r"^navigation rendered accessibility and keyboard states$"),
 })
 REQUIRED_TESTS.update({
@@ -104,6 +110,16 @@ REQUIRED_TESTS.update({
         'offline form refresh fails visibly without losing draft',
         *(f'task and overlay remain usable at {width}px' for width in (320, 390, 1280)),
     )
+})
+# P05-08: tab and mocked standalone are distinct emulations, never device results.
+PWA_MOBILE = {
+    f"pwa focus {mode} {width}": (mode, width, height)
+    for mode in ("tab", "mock standalone")
+    for width, height in ((320, 568), (375, 667), (390, 844), (430, 932))
+}
+REQUIRED_TESTS.update({
+    key: ("tests/task-ux/pwa-browser.spec.cjs", "chromium", rf"^PWA mobile focus in {mode} at {width}px$")
+    for key, (mode, width, _) in PWA_MOBILE.items()
 })
 VISUAL_STATES = {"orders": ("selected-empty", "long-label"), "comparison": ("selected",),
                  "form": ("server-error-selected", "success"), "catalog": ("selected-empty",),
@@ -147,18 +163,29 @@ def contained_file(path, root):
 
 
 def verify_attachment(outcome, check_id, artifact_root, sha, run_id):
-    attachments = [a for a in outcome["attachments"] if a.get("name") == "ux-evidence"]
+    name = "pwa-mobile" if check_id in PWA_MOBILE else "ux-evidence"
+    attachments = [a for a in outcome["attachments"] if a.get("name") == name]
     if len(attachments) != 1:
-        return [f"{check_id}: exactly one ux-evidence attachment required"]
+        return [f"{check_id}: exactly one {name} attachment required"]
     try:
         attachment = attachments[0]
         if attachment.get("contentType") != "application/json":
             raise ValueError("attachment is not JSON")
         file = contained_file(attachment["path"], artifact_root)
         record = json.loads(file.read_text(encoding="utf-8"))
-        if (record.get("schema_version") != 1 or record.get("check_id") != check_id
-                or record.get("sha") != sha or record.get("run_id") != run_id):
-            raise ValueError("attachment schema/check/source/run mismatch")
+        if record.get("sha") != sha or record.get("run_id") != run_id:
+            raise ValueError("attachment SHA/run mismatch")
+        if check_id in PWA_MOBILE:
+            identity = (record.get("mode"), record.get("width"), record.get("height"))
+            if record.get("emulated") is not True or identity != PWA_MOBILE[check_id]:
+                raise ValueError("PWA emulation mode or viewport mismatch")
+            states = ["short draft", "short save", "landscape zoom after scroll",
+                      "landscape dialog", "restored trigger"]
+            if [row.get("state") for row in record.get("measurements", [])] != states:
+                raise ValueError("PWA focus measurements incomplete")
+            return []
+        if record.get("schema_version") != 1 or record.get("check_id") != check_id:
+            raise ValueError("attachment schema/check mismatch")
         if record.get("state_oracle") != "passed" or record.get("disposition") != "PASS":
             raise ValueError("state oracle or disposition did not pass")
         for key in ("state", "trigger", "criterion"):
@@ -287,7 +314,7 @@ def verify(build, browser, manifest, sha, run_id, results_path):
         matches = [o for o in outcomes if o["file"] == file and o["project"] == project and re.search(pattern, o["title"])]
         if not matches:
             errors.append(f"Missing passed browser test for {item}")
-        elif item in ATTACHED_CHECKS:
+        elif item in ATTACHED_CHECKS or item in PWA_MOBILE:
             if project_roots.get(project) != artifact_root:
                 errors.append(f"{item}: project output root differs from run manifest")
             if len(matches) != 1:
