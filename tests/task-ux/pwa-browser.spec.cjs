@@ -65,6 +65,60 @@ test('offline fallback, mutations and same-context account isolation', async ({ 
   expect(Number(await (await request.get(base + '/control/writes')).text())).toBe(before);
 });
 
+test('offline edits require one explicit retry after reconnect', async ({ page, context, request }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await controlled(page);
+  const draft = page.getByRole('textbox', { name: 'Draft' });
+  const save = page.getByRole('button', { name: 'Save', exact: true });
+  const status = page.locator('#status');
+  const count = async () => Number(await (await request.get(base + '/control/writes')).text());
+  const saved = async () => (await request.get(base + '/app/saved-draft')).text();
+  const before = await count();
+  const original = await saved();
+  const latest = 'Bản nháp đã sửa khi ngoại tuyến';
+
+  await draft.fill('first attempt');
+  await context.setOffline(true);
+  await save.click();
+  await expect(status).toBeVisible();
+  await expect(status).toHaveRole('status');
+  await expect(status).toHaveText('Not saved');
+  await expect(draft).toHaveValue('first attempt');
+  await draft.fill(latest);
+
+  // Observe reconnect in the same document; the round trip also fences immediate replay.
+  const attempts = [];
+  context.on('request', req => {
+    if (req.url() === base + '/app/write') attempts.push([req.method(), req.postData()]);
+  });
+  async function reconnect() {
+    await page.evaluate(() => {
+      window.addEventListener('online', () => performance.mark('fixture-online'), { once: true });
+    });
+    await context.setOffline(false);
+    await page.waitForFunction(() => performance.getEntriesByName('fixture-online').length === 1);
+    return page.evaluate(async () => Number(await (await fetch('/control/writes', { cache: 'no-store' })).text()));
+  }
+  expect(await reconnect()).toBe(before);
+  expect(await saved()).toBe(original);
+  expect(attempts).toEqual([]);
+  await expect(status).toHaveText('Not saved');
+  await expect(draft).toHaveValue(latest);
+
+  await save.click();
+  await expect(status).toHaveText('Saved');
+  await expect(draft).toHaveValue('');
+  expect(await count()).toBe(before + 1);
+  expect(await saved()).toBe(latest);
+
+  await page.reload();
+  await expect(draft).toHaveValue('');
+  await context.setOffline(true);
+  expect(await reconnect()).toBe(before + 1);
+  expect(await saved()).toBe(latest);
+  expect(attempts).toEqual([['POST', latest]]);
+});
+
 test('offline fallback ignores unrelated cache entries', async ({ page, context }) => {
   await page.goto(base + '/');
   await page.evaluate(async () => { const cache = await caches.open('unrelated-sentinel'); await cache.put('/app/offline.html', new Response('<h1>PRIVATE-A</h1>', {headers: {'Content-Type': 'text/html'}})); });
@@ -218,7 +272,10 @@ test('waiting update preserves draft and cleans only owned caches', async ({ pag
   await page.evaluate(async () => (await navigator.serviceWorker.ready).update());
   await expect.poll(() => page.evaluate(async () => Boolean((await navigator.serviceWorker.ready).waiting))).toBe(true);
   await expect(page.getByRole('button', { name: 'Apply update' })).toBeVisible();
+  await expect(page.locator('#update-status')).toHaveText('Update ready');
   await page.getByRole('button', { name: 'Apply update' }).click();
+  // Wait for controllerchange before messaging the worker being restored.
+  await expect(page.locator('#update-status')).toHaveText('Update active');
   await expect.poll(version).toBe(previousVersion);
   expect(await (await request.get(base + '/app/saved-draft')).text()).toBe('unsaved');
   expect(await page.evaluate(() => caches.has('unrelated-sentinel'))).toBe(true);
