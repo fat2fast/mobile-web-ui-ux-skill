@@ -96,6 +96,9 @@ def main():
     rejected("missing comparison desktop test", remove_comparison_desktop)
     rejected("missing PWA cache probe", remove_pwa_cache_probe)
     rejected("stale build run", lambda b, t, m: b.update(run_id="old-run"))
+    rejected("mismatched build SHA", lambda b, t, m: b.update(sha="old-sha"))
+    rejected("stale browser run", lambda b, t, m: t["provenance"].update(run_id="old-run"))
+    rejected("mismatched manifest SHA", lambda b, t, m: m.update(sha="old-sha"))
     rejected("mismatched browser SHA", lambda b, t, m: t["provenance"].update(sha="old-sha"))
     rejected("failed build", lambda b, t, m: next(iter(b["projects"].values())).update(success=False))
     rejected("missing specs", lambda b, t, m: t.update(suites=[]))
@@ -130,9 +133,11 @@ def main():
         for test in spec["tests"]:
             test["projectName"] = "wrong-browser"
 
-    def missing_attachment(b, t, m):
-        _, spec = selected(t, "contrast order")
-        spec["tests"][0]["results"][-1]["attachments"] = []
+    def missing_attachment(check_id):
+        def mutate(b, t, m):
+            _, spec = selected(t, check_id)
+            spec["tests"][0]["results"][-1]["attachments"] = []
+        return mutate
 
     def missing_catalog_scenario(b, t, m):
         suite, spec = selected(t, "catalog task 320")
@@ -142,6 +147,11 @@ def main():
             suite,spec=selected(t,check_id)
             suite["specs"].remove(spec)
         return mutate
+
+    for check_id in ("order resize", "order direct detail", "navigation routes and roles at 320px",
+                     "navigation routes and roles at 390px", *verifier["PWA_MOBILE"]):
+        rejected(f"missing {check_id}", remove_check(check_id))
+
     rejected("missing navigation build", lambda b,t,m: b["projects"].pop("evals/fixtures/navigation"))
     rejected("missing navigation check", remove_check("navigation routes and roles"))
     rejected("skipped visual check", skip_check("visual normal-navigation-320"))
@@ -152,7 +162,8 @@ def main():
     rejected("skipped negative probe", skip_check("focus probe"))
     rejected("matching title copied into wrong spec", wrong_source)
     rejected("matching title copied into wrong project", wrong_project)
-    rejected("missing ux-evidence attachment", missing_attachment)
+    rejected("missing ux-evidence attachment", missing_attachment("contrast order"))
+    rejected("missing pwa-mobile attachment", missing_attachment("pwa focus mock standalone 430"))
 
     # Mutate copies of the native attachment, never synthesize replacement good evidence.
     root = Path(manifest["artifacts"]).resolve()
@@ -162,13 +173,22 @@ def main():
             def change(b, t, m):
                 _, spec = selected(t, check_id)
                 attachments = spec["tests"][0]["results"][-1]["attachments"]
-                attachment = next(a for a in attachments if a["name"] == "ux-evidence")
+                name = "pwa-mobile" if check_id in verifier["PWA_MOBILE"] else "ux-evidence"
+                attachment = next(a for a in attachments if a["name"] == name)
                 record = json.loads(Path(attachment["path"]).read_text(encoding="utf-8"))
                 mutate(record)
                 target = scratch / "record.json"
                 target.write_text(json.dumps(record), encoding="utf-8")
                 attachment["path"] = str(target)
             rejected(label, change)
+
+        mobile = "pwa focus tab 320"
+        corrupt_attachment("stale PWA run", lambda r: r.update(run_id="stale"), mobile)
+        corrupt_attachment("wrong PWA SHA", lambda r: r.update(sha="wrong"), mobile)
+        corrupt_attachment("unmarked PWA emulation", lambda r: r.pop("emulated"), mobile)
+        corrupt_attachment("wrong PWA mode", lambda r: r.update(mode="mock standalone"), mobile)
+        corrupt_attachment("wrong PWA viewport", lambda r: r.update(width=390), mobile)
+        corrupt_attachment("missing PWA focus state", lambda r: r["measurements"].pop(), mobile)
 
         visual_check = "visual normal-navigation-320"
         corrupt_attachment("missing snapshot metadata", lambda r: r.pop("snapshot"), visual_check)
