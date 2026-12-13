@@ -18,6 +18,8 @@ Generated projects include a recorder under `scripts/archive-comparison-case.py`
 
 The current [comparison-project generator](../scripts/create-comparison-project.py) places all cases in each condition workspace. This supports Tier A when the case agent does not read sibling outputs or reviewer materials. It does not alone establish the stronger Tier B access boundary. Earlier exploratory runs are archived under [`tests/v.0.1.0/`](../tests/v.0.1.0/) and [`tests/v0.1.1/`](../tests/v0.1.1/); preserve both unchanged. Version labels identify saved runs, not proof that either condition passed this protocol.
 
+For a single matched FORM-03 pair, use the [Tier B preflight and dry-run record](tier-b/preflight.md). It prepares and checks inputs and packages blinded answers; it does not enforce isolation, generate answers or certify a comparison.
+
 Clarification added 2026-10-14 after the first comparison runs: parallel execution in isolated projects is valid. This changes no prompt, answer, or reviewer rubric and does not resolve other missing controls.
 
 ## Reviewer rubric
