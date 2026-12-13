@@ -2,11 +2,11 @@
 
 > Giải quyết các vấn đề đặc thù mobile browser và PWA mà responsive layout không bao phủ.
 
-**Đối chiếu hiện trạng:** 17/10/2026, base HEAD `4ad759f`. Mô tả bằng chứng gốc dưới từng task là baseline lịch sử; trạng thái hiện tại đối chiếu ở bảng bên dưới. Đây là hồ sơ tiến độ có thể cập nhật; Git lưu lịch sử kế hoạch ban đầu.
+**Đối chiếu ngày 13/12/2026:** tài liệu đến `47ac1f8`. Các đoạn “Baseline 17/10” ghi nhận tình trạng cũ tại `4ad759f`; xem bảng dưới đây để biết bằng chứng hiện có.
 
 ## Đối chiếu hiện tại
 
-Các playbook đã được kết nối có điều kiện từ [SKILL.md](../../SKILL.md); [fixture và kiểm thử PWA](../../tests/task-ux/pwa-browser.spec.cjs) cung cấp bằng chứng Chromium có giới hạn. [Plan thực thi](../../plans/261028-0927-mobile-browser-pwa-specialization/plan.md) ghi head PR, kết quả CI và các tiêu chí chưa hoàn thành. Không suy ra kết quả thiết bị thật từ mô phỏng.
+[SKILL.md](../../SKILL.md) dẫn đến hướng dẫn theo từng tình huống. [Bộ kiểm thử PWA](../../tests/task-ux/pwa-browser.spec.cjs) có tám ca kiểm tra focus ở 320/375/390/430 px, mỗi chiều rộng chạy trong tab và chế độ standalone mô phỏng. [Báo cáo tại `221a4bc`](../../tests/reports/p06-05-evidence-verifier.md) xác nhận tám bản ghi PWA trong lượt Chromium trên cloud. Không dùng lượt chạy này làm bằng chứng GitHub Actions hay thiết bị thật. Xem [kế hoạch gốc](../../plans/261028-0927-mobile-browser-pwa-specialization/plan.md) để đối chiếu các mốc trước đây.
 
 | Task | Trạng thái hiện tại | Bằng chứng / giới hạn |
 | --- | --- | --- |
@@ -17,7 +17,16 @@ Các playbook đã được kết nối có điều kiện từ [SKILL.md](../..
 | P05-05 | Một phần | [Navigation guide](../../references/pwa/navigation-history.md), Back/Forward và draft fixture; device/access thực tế NOT RUN. |
 | P05-06 | Một phần | [Offline/cache](../../references/pwa/offline-cache-security.md), [updates](../../references/pwa/sw-updates-recovery.md), synthetic worker tests; phạm vi CI mới và rollback còn phải đối chiếu. |
 | P05-07 | Một phần | [Install](../../references/pwa/install-prompts.md), [push](../../references/pwa/push-permissions.md) và mô phỏng permission; OS prompt và delivery NOT RUN. |
-| P05-08 | NOT RUN | [Manual matrix](../../evals/tests/pwa-device-manual.md) đã chuẩn bị; chưa chạy thiết bị vật lý. |
+| P05-08 | NOT RUN | [Ma trận thiết bị](../../evals/results/pwa-device-matrix.md): chưa có kết quả trên điện thoại thật ở bất kỳ chế độ nào. |
+
+## Device handoff
+
+Bàn giao cùng một mã build và ba tài liệu: [quy trình thử](../../evals/tests/pwa-device-manual.md), [ma trận kết quả](../../evals/results/pwa-device-matrix.md) và [mẫu ghi nhận](../../references/evidence-template.md).
+
+1. **Chuẩn bị:** dùng điện thoại thử nghiệm, tài khoản giả lập A/B và bản HTTPS đã được duyệt. Không đưa các route điều khiển của fixture loopback ra bên ngoài.
+2. **Ưu tiên rủi ro:** thử trong tab Safari iOS và Chrome Android trước. Kiểm tra nhập và sửa lỗi bằng bàn phím OS (K), chuyển tài khoản và lịch sử (H), mất mạng và cập nhật khi còn bản nháp (O/U). Tiếp theo thử xoay màn hình, vùng an toàn (V) và đọc màn hình (A).
+3. **Tách từng chế độ:** chỉ chạy lại từ Home Screen iOS hoặc ứng dụng đã cài trên Android khi xác nhận đúng cách mở. Không chép kết quả giữa các cột. Cài đặt, quyền, đăng ký và gửi thông báo (I/P/S/D) cần đúng phạm vi được duyệt; gửi thử cần phê duyệt riêng.
+4. **Trả kết quả theo ô:** ghi ID, ngày, SHA, thiết bị, OS/trình duyệt, chế độ mở, viewport/zoom, mạng, quan sát và bằng chứng đã loại dữ liệu riêng tư. Tách phần chưa chạy; ghi `NOT RUN` kèm lý do và điều kiện thử lại. Với lỗi, ghi tác động, bước tái hiện và SHA kiểm tra lại.
 
 ## Kết quả cần đạt
 
@@ -72,7 +81,7 @@ Mỗi task nên làm thành một issue/PR nhỏ. `[x]` chỉ xác nhận đúng
   - `evals/tests/keyboard-manual.md`
 - **Definition of Done (DoD):**
   - [ ] Focused field và submit path tiếp cận được trên thiết bị đã thử.
-  - [ ] Có hướng dẫn manual test iOS/Android thật.
+  - [x] Có [hướng dẫn kiểm tra iOS/Android](../../evals/tests/pwa-device-manual.md) cho bàn phím và focus (K); chưa có kết quả thiết bị thật.
 - **Không được coi là hoàn thành nếu:** kết quả chỉ là đề xuất chưa được kiểm chứng ở mức mà task yêu cầu.
 
 ### P05-04 — Installed PWA / standalone experience
