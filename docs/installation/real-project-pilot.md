@@ -35,7 +35,7 @@ flowchart TD
 
 ### Gate 1: Safe Packaging Smoke
 - Run dry-run and install outside the skill repository.
-- Verify that only `SKILL.md`, `LICENSE`, and `references/**` are installed.
+- Verify that only `SKILL.md`, `LICENSE`, `references/**` and `scripts/pilot-evidence.py` are installed.
 - Verify that every installed file matches the source SHA-256 hash.
 - Verify link closure: all relative Markdown links in the installed package resolve internally.
 - Record evidence in `docs/installation/installation-smoke.md`.

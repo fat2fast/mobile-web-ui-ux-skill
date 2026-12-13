@@ -20,7 +20,7 @@ This skill focuses on **how people actually use a website on mobile**, not simpl
 - **Work with existing code:** reuse components and design tokens while preserving branding, desktop behavior, routes, permissions, and business logic.
 - **Verify changes:** check representative phone viewports and interaction flows when testing tools are available; clearly distinguish verified results from untested assumptions.
 
-The skill supports mobile websites and responsive web apps. It can guide mobile views in PWA projects, while advanced browser-specific and installed-PWA checks are planned for later phases.
+The skill covers mobile websites, responsive web apps and [browser/PWA behavior](docs/phases/p05-mobile-browser-pwa-specialization.md). Chromium tests simulate standalone mode. They do not verify an installed app or a physical phone.
 
 ## Who it's for
 
@@ -67,7 +67,7 @@ make check-version DEST=/path/to/your/project
 make update DEST=/path/to/your/project
 ```
 
-The installer places `SKILL.md`, `references/**`, and `LICENSE` at `<project>/.agents/skills/mobile-web-ui-ux-skill/`. Both OpenAI Codex and Google Antigravity recognize this location at the project workspace root. See the [Installation Guide](docs/installation/README.md) and [Real-Project Pilot Runbook](docs/installation/real-project-pilot.md) for activation details, safety rules, updates, rollbacks, and troubleshooting. If automatic skill discovery is unavailable, ask the agent to read the installed `SKILL.md`.
+The installer copies `SKILL.md`, `references/**`, `LICENSE` and `scripts/pilot-evidence.py` into `<project>/.agents/skills/mobile-web-ui-ux-skill/`. The [v0.5.0 smoke test](docs/installation/installation-smoke.md) verified installation, upgrade, rollback and native discovery in Codex CLI. Discovery does not prove that the model loaded the skill. See the [installation guide](docs/installation/README.md) for activation in Codex and Antigravity and the [pilot runbook](docs/installation/real-project-pilot.md) before using an existing project.
 
 ### 2. Create comparison projects from fixtures
 
@@ -141,7 +141,9 @@ This validates the skill's structure, metadata, and local documentation links. I
 
 **Useful alpha with fixture-validated mobile tasks.** Historical dashboard/form retrofits are complemented by task-first orders, aligned comparison and contextual request-form implementations. See the [task acceptance contract](docs/mobile-task-acceptance.md), [browser suite](tests/task-ux/) and [recorded evidence](tests/reports/task-ux-evidence.md) for coverage and limits. Fresh [Tier A with-skill regressions](tests/reports/regression-261015-tier-a.md) passed four targeted advice cases and two counterexamples; a separate form code variant also passed its focused check. [Before/after Chromium browser checks](tests/reports/retrofit-261015-browser-evidence.md) cover dashboard and form tasks at phone widths and desktop, with screenshots and limits recorded. The six older exploratory pairs remain [archived](tests/reports/261014-mobile-ux-skill-comparison-review.md). A controlled Tier B skill comparison is still `NOT RUN`; these fixture results do not establish a general usability gain or physical-phone behavior.
 
-Next milestones are executable coverage for the [original navigation scenario](evals/scenarios/navigation.md), focused real-phone and assistive-technology checks, and a controlled Tier B comparison. The newer comparison/request-form journeys do not replace that navigation commitment. Browser/PWA specialization follows those evidence gaps. See [MVP scope](docs/mvp-scope.md), [decision evaluation](evals/results/decision-evaluation.md), and [roadmap](docs/roadmap.md).
+The [navigation suite](tests/reports/navigation-261213-browser-evidence.md) checked role-specific menus, direct links, editing and Back at 320, 390 and 1280 CSS pixels. The baseline and candidate differ in when they clear a validation error. The [PWA matrix](evals/results/pwa-device-matrix.md) separates simulated focus and zoom checks from work that still needs a phone.
+
+Next: verify model activation, test on phones with assistive technology and run a controlled comparison. The [FORM-03 preflight](evals/tier-b/preflight.md) uses synthetic answers to check the evaluation tools, not the skill’s performance. See [MVP scope](docs/mvp-scope.md), [decision evaluation](evals/results/decision-evaluation.md) and the [roadmap](docs/roadmap.md).
 
 ## Contributing
 

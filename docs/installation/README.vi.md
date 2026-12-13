@@ -12,7 +12,7 @@ Tài liệu này hướng dẫn cách cài đặt, kiểm tra phiên bản, cậ
 
 ## Các bước cài đặt
 
-Bộ cài đặt chỉ sao chép các tệp hướng dẫn runtime, references và license (`SKILL.md`, `references/**`, `LICENSE`) vào `<project>/.agents/skills/mobile-web-ui-ux-skill`. Bộ cài kiểm tra độc quyền thư mục đích, từ chối ghi đè, symlink hoặc đè lên source repository.
+Bộ cài đặt chỉ sao chép `SKILL.md`, `references/**`, `LICENSE` và công cụ xuất bằng chứng ngoại tuyến `scripts/pilot-evidence.py` vào `<project>/.agents/skills/mobile-web-ui-ux-skill`. Bộ cài kiểm tra độc quyền thư mục đích, từ chối ghi đè, symlink hoặc đè lên source repository.
 
 ### Bước 1: Dry-Run (Kiểm tra trước khi ghi)
 
@@ -30,7 +30,7 @@ make install-dry-run DEST="/duong/dan/toi/du-an"
 
 Đầu ra mong đợi:
 ```text
-[dry-run] Validated mobile-web-ui-ux-skill v0.1.1 -> /duong/dan/toi/du-an/.agents/skills/mobile-web-ui-ux-skill
+[dry-run] Validated mobile-web-ui-ux-skill v0.5.0 -> /duong/dan/toi/du-an/.agents/skills/mobile-web-ui-ux-skill
 ```
 
 ### Bước 2: Cài đặt thực tế
@@ -49,7 +49,7 @@ make install DEST="/duong/dan/toi/du-an"
 
 Đầu ra mong đợi:
 ```text
-Installed mobile-web-ui-ux-skill v0.1.1 to /duong/dan/toi/du-an/.agents/skills/mobile-web-ui-ux-skill
+Installed mobile-web-ui-ux-skill v0.5.0 to /duong/dan/toi/du-an/.agents/skills/mobile-web-ui-ux-skill
 ```
 
 ## Kiểm tra phiên bản và Cập nhật (Self-Update)
@@ -73,17 +73,17 @@ make check-version DEST="/duong/dan/toi/du-an"
 Kết quả khi đã ở bản mới nhất:
 ```text
 Target project: /duong/dan/toi/du-an
-Installed version: v0.1.1
-Available source version: v0.1.1
+Installed version: v0.5.0
+Available source version: v0.5.0
 Status: UP_TO_DATE (Installed skill is up to date with source)
 ```
 
 Kết quả khi có bản cập nhật mới:
 ```text
 Target project: /duong/dan/toi/du-an
-Installed version: v0.1.0
-Available source version: v0.1.1
-Status: UPDATE_AVAILABLE (Run with --update to update safely)
+Installed version: v0.4.1
+Available source version: v0.5.0
+Status: UPDATE_AVAILABLE (A newer source version v0.5.0 is available. Run with --update to update)
 ```
 
 ### Cập nhật an toàn với Backup & Rollback tự động
@@ -118,11 +118,13 @@ Cả OpenAI Codex và Google Antigravity đều hỗ trợ nhận diện thư m�
 
 | Agent Runtime | Cơ chế nhận diện | Cách gọi / kích hoạt | Lưu ý |
 |---|---|---|---|
-| **OpenAI Codex** | Thư mục `.agents/skills` trong workspace | Gọi lệnh slash (ví dụ `/mobile-web-ui-ux-skill`) hoặc prompt chứa tên skill | Reload/khởi động lại session nếu skill được thêm khi session đang mở |
+| [**OpenAI Codex CLI**](https://developers.openai.com/codex/skills/) | Thư mục `.agents/skills` trong workspace | Nhắc `$mobile-web-ui-ux-skill` trong prompt | Reload/khởi động lại session nếu skill được thêm khi session đang mở |
 | **Google Antigravity** | Thư mục `.agents/skills` trong workspace | Prompt tự nhiên nhắc đến tên skill hoặc kích hoạt qua UI active skills | Trong Antigravity IDE, kiểm tra danh sách Customizations active skills; App/CLI hỗ trợ lệnh slash |
 
 > [!NOTE]
 > Khả năng được ghi trong tài liệu khác với kết quả chạy thực tế đã quan sát. Việc agent đọc thủ công `SKILL.md` chỉ là giải pháp dự phòng khẩn cấp, không chứng minh agent tự động phát hiện (discovery) skill.
+
+Xem [cách kiểm tra bằng dự án tạm](installation-smoke.md) để phân biệt ba bước: cài đặt, Codex nhận diện skill và agent thực sự đọc tài liệu tham chiếu.
 
 ## Gỡ bỏ skill
 

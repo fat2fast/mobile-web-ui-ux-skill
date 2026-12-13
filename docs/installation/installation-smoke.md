@@ -2,7 +2,54 @@
 
 [Installation Guide (EN)](README.md) · [Pilot Runbook](real-project-pilot.md) · [Pilot Results](pilot-results.md) · [P06 Roadmap](../../docs/phases/p06-distribution-quality-scaling.md)
 
-This document records the exact evidence for **Gate 1 (Packaging Smoke)** and **Gate 2 (Two-Runtime Activation Smoke)** executed under the safe project-local installer.
+## v0.5.0 · 2026-12-13 · Linux cloud
+
+**Gate 1 PASS. Gate 2 remains open.** This run used disposable copies of the tracked [order dashboard](../../evals/fixtures/order-dashboard) only. No real project, account or device was used.
+
+| Check | Observed result |
+|---|---|
+| Fresh install from `59ff9512ddd3fcec9ee88b44ab04368e5423c5a6` | `make install-dry-run` left no changes, then `make install` copied exactly 30/30 files. All SHA-256 values matched and all 61 local inline Markdown links resolved inside the package. |
+| Upgrade from `344d9d464a8eb4d769ea1f061d3e579d230f8ab7` (v0.4.1) | Installed the actual previous package. `make update-dry-run` left no changes. `make update` produced the same 30 files as a clean install and backed up the original 21/21. |
+| Rollback | `make rollback` restored the 21 original hashes and 48 local links. `make check-version` went from `UPDATE_AVAILABLE` to `UP_TO_DATE` and back. Application files and a sibling skill directory remained unchanged. |
+| Codex CLI `0.172.0-alpha.2` · native discovery **PASS** | A fresh `codex app-server --stdio` with isolated homes and analytics off returned zero matches in the control and exactly one in the installed fixture via `skills/list` with `forceReload=true`. No discovery errors. Path: `.agents/skills/mobile-web-ui-ux-skill/SKILL.md`, scope `repo`, enabled `true`. |
+| Codex model activation **NOT RUN** | No authorized model session was used. Listing metadata is not evidence of loading task references. Antigravity was not retested on v0.5.0. Gate 3 remains blocked pending separate approval. |
+
+### Replay packaging and discovery
+
+From the repo root with Python 3.9+, GNU Make, Git history containing the previous commit and `tar`:
+
+```bash
+python3 scripts/tests/smoke_install.py          # packaging only
+python3 scripts/tests/smoke_install.py --codex  # also probe an installed Codex CLI
+```
+
+The [smoke script](../../scripts/tests/smoke_install.py) compares tree snapshots (paths, modes, modification times and file hashes) before and after dry runs. It checks the allowlist: `SKILL.md`, `LICENSE`, `references/**` and `scripts/pilot-evidence.py`. Manifest SHA-256 values for the run above (sorted relative paths, each line `<file sha256>  <path>` plus LF):
+
+- v0.5.0 fresh and upgraded: `a996b6aa68c90d1fb6d42856f01830b6e278337aa7b1655ae2fc01150032cd70`
+- v0.4.1 initial, backup and restored: `40aaf650aee9dae6b0b2fd29c5e4e427d2706038b928cec7c34993a9368a9a7b`
+
+### Remaining activation check (manual, authorized runtime only)
+
+In a new temporary directory, unpack the tracked fixture, install the skill, then start a **fresh read-only** Codex session. Run from the skill repo root in an environment approved for model use:
+
+```bash
+scratch=$(mktemp -d) &&
+git archive HEAD evals/fixtures/order-dashboard | tar -x -C "$scratch" &&
+app="$scratch/evals/fixtures/order-dashboard" &&
+git init -q "$app" &&
+make install DEST="$app" &&
+codex exec -c analytics.enabled=false --sandbox read-only --ephemeral --json -C "$app" \
+  'Use $mobile-web-ui-ux-skill to audit the order table on a phone. Give two findings, no edits.' \
+  > "$scratch/trace.jsonl"
+```
+
+Inspect the trace locally. Record the CLI version, project-local skill load and an observed relevant reference read (e.g. `references/decisions/data-display.md`) relative to that same installation. If a global duplicate, manual path hint, or missing event prevents attribution, leave activation unverified. Keep raw traces private and remove the disposable directory after review. Repeat independently in Antigravity for a current-version two-runtime result.
+
+---
+
+## Historical evidence · v0.1.1
+
+The earlier installation and runtime checks below apply only to their original snapshot.
 
 ## 1. Source Snapshot & Payload Hashes
 
@@ -81,9 +128,7 @@ This document records the exact evidence for **Gate 1 (Packaging Smoke)** and **
 2. **OpenAI Codex:**
    - **Environment:** Codex CLI / Desktop.
    - **Status:** **READY / NOT RUN**.
-   - **Next Action for Completion:** Start a fresh Codex session in `/home/phatp/work/tabdo` and invoke `/mobile-web-ui-ux-skill` or prompt:
-     > "Audit the mobile navigation and dashboard layout using mobile-web-ui-ux-skill."
-   - Check tool logs to record observed read of `.agents/skills/mobile-web-ui-ux-skill/SKILL.md` and relevant reference before marking Gate 2 complete.
+   - For a new activation trace, use the disposable fixture replay above.
 
 ## 4. Summary & Next Gate
 

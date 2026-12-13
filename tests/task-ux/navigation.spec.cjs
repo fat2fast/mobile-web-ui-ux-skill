@@ -6,6 +6,65 @@ const { measure, keyboardFocus } = require("./contrast-helpers.cjs");
 const { evidence } = require("./evidence-helpers.cjs");
 const URL = "http://127.0.0.1:4186";
 const original = "Warehouse handover checklist — distinguishing suffix North";
+
+async function expectCurrent(nav, name) {
+  const active = nav.getByRole("link", { name, exact: true });
+  await expect(active).toBeVisible();
+  await expect(active).toHaveAttribute("aria-current", "page");
+  await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
+  // Check for a rendered non-color cue without pinning the palette.
+  const distinct = await nav.getByRole("link").evaluateAll((links) => {
+    const current = getComputedStyle(links.find((link) => link.ariaCurrent === "page"));
+    const other = getComputedStyle(links.find((link) => link.ariaCurrent !== "page"));
+    return ["fontWeight", "textDecorationLine", "borderWidth"].some(
+      (property) => current[property] !== other[property],
+    );
+  });
+  expect(distinct, `No active emphasis for ${name}`).toBe(true);
+}
+
+async function expectNoOverflow(page) {
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    `Document overflow on ${page.url()}`,
+  ).toBe(true);
+}
+
+async function expectDestinations(page, width, role) {
+  // Independent of the implementation registry: a missing link in both copies
+  // of navigation-data.js must still fail the frozen scenario.
+  const primary = ["overview", "tasks"];
+  const secondary = [
+    "projects", "inbox", "calendar", "documents", "reports", "team",
+    "time", "settings",
+  ];
+  if (role === "editor") secondary.push("billing", "admin");
+  const mobile = width < 960;
+  const nav = page.getByRole("navigation", {
+    name: mobile ? "Mobile workspace" : "Workspace",
+    exact: true,
+  });
+  async function expectLinks(container, routes) {
+    const links = container.getByRole("link");
+    await expect(links).toHaveCount(routes.length);
+    const urls = await links.evaluateAll((items) => items.map((a) => a.href));
+    expect(urls.sort()).toEqual(
+      routes.map((id) => `${URL}/${id}?role=${role}`).sort(),
+    );
+  }
+
+  if (!mobile) return expectLinks(nav, [...primary, ...secondary]);
+  await expectLinks(nav, primary);
+  const more = nav.getByRole("button", { name: "More destinations" });
+  await more.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await expectNoOverflow(page);
+  await expectLinks(dialog, secondary);
+  await page.keyboard.press("Escape");
+  await expect(more).toBeFocused();
+}
+
 for (const width of [320, 390, 1280]) {
   test(`navigation workflow at ${width}px preserves edit and browser history`, async ({
     page,
@@ -23,22 +82,39 @@ for (const width of [320, 390, 1280]) {
     );
     await page.setViewportSize({ width, height: 844 });
     await page.goto(URL + "/overview");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Overview");
+    await expectNoOverflow(page);
+    const nav = page.getByRole("navigation", {
+      name: width < 960 ? "Mobile workspace" : "Workspace",
+      exact: true,
+    });
     await page.getByRole("link", { name: "Open tasks", exact: true }).click();
-    await page.getByLabel("Search tasks", { exact: true }).fill("TASK-01");
+    const search = page.getByLabel("Search tasks", { exact: true });
+    await search.fill("hAndOver");
+    await expect(page.getByRole("status")).toHaveText("1 tasks shown");
+    await expect(page.getByRole("link", { name: original })).toBeVisible();
+    await search.fill("taSK-01");
+    await expect(page).toHaveURL(
+      (url) => url.pathname === "/tasks" && url.searchParams.get("q") === "taSK-01",
+    );
+    const listUrl = page.url();
     await page.getByRole("link", { name: original, exact: true }).click();
+    await expectCurrent(nav, "Tasks");
+    await expectNoOverflow(page);
     const detailUrl = page.url();
+    // Ctrl+click opens a background tab without a guaranteed opener.
     const popupPromise = page.context().waitForEvent("page");
     await page
       .getByRole("link", { name: "Edit task", exact: true })
       .click({ modifiers: ["Control"] });
     const popup = await popupPromise;
-    await popup.waitForLoadState();
+    // The initial about:blank document can finish loading before the edit route.
+    await expect(popup).toHaveURL(URL + "/tasks/TASK-01/edit?role=editor");
+    await expect(popup.getByRole("heading", { level: 1 })).toHaveText("Edit task");
     expect(page.url()).toBe(detailUrl);
-    expect(new globalThis.URL(popup.url()).pathname).toBe(
-      "/tasks/TASK-01/edit",
-    );
     await popup.close();
     await page.getByRole("link", { name: "Edit task", exact: true }).click();
+    await expectCurrent(nav, "Tasks");
     await page
       .getByLabel("Task title", { exact: true })
       .fill("Cancelled draft North");
@@ -48,9 +124,10 @@ for (const width of [320, 390, 1280]) {
       page.getByRole("region", { name: "Task details" }),
     ).toContainText("Status: Open");
     await page.getByRole("link", { name: "Edit task", exact: true }).click();
-    await page.getByLabel("Task title", { exact: true }).fill("");
+    await page.getByLabel("Task title", { exact: true }).fill("   ");
     await page.getByRole("button", { name: "Save task", exact: true }).click();
     await expect(page.getByRole("alert")).toHaveText("Enter a task title.");
+    await expectNoOverflow(page);
     await expect(page.getByLabel("Task title", { exact: true })).toBeFocused();
     const updated = "Reviewed handover checklist — distinguishing suffix North";
     await page.getByLabel("Task title", { exact: true }).fill(updated);
@@ -72,10 +149,11 @@ for (const width of [320, 390, 1280]) {
       page.getByRole("region", { name: "Task details" }),
     ).toContainText("Status: Done");
     await page.goBack();
-    await expect(page.getByLabel("Search tasks", { exact: true })).toHaveValue(
-      "TASK-01",
-    );
+    await expect(page).toHaveURL(listUrl);
+    await expect(search).toHaveValue("taSK-01");
+    await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
     await expect(page.getByRole("status")).toHaveText("1 tasks shown");
+    await expectNoOverflow(page);
     await expect(
       page.getByRole("link", { name: updated, exact: true }),
     ).toBeVisible();
@@ -83,13 +161,7 @@ for (const width of [320, 390, 1280]) {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Overview",
     );
-    const nav = page.getByRole("navigation", {
-      name: width < 960 ? "Mobile workspace" : "Workspace",
-      exact: true,
-    });
-    await expect(
-      nav.getByRole("link", { name: "Overview", exact: true }),
-    ).toHaveAttribute("aria-current", "page");
+    await expectCurrent(nav, "Overview");
     if (width < 960) {
       const open = page.getByRole("button", {
         name: "More destinations",
@@ -109,13 +181,21 @@ for (const width of [320, 390, 1280]) {
       await page.mouse.click(1, 1);
       await expect(page.getByRole("dialog")).not.toBeVisible();
       await expect(open).toBeFocused();
-      await open.click();
-      await page
+      await page.keyboard.press("Enter");
+      const documents = page
         .getByRole("dialog")
-        .getByRole("link", { name: "Documents", exact: true })
-        .click();
-    } else
+        .getByRole("link", { name: "Documents", exact: true });
+      // Exercise real Tab traversal inside the modal, not locator.focus().
+      for (let i = 0; i < 12; i++) {
+        await page.keyboard.press("Tab");
+        if (await documents.evaluate((el) => el === document.activeElement)) break;
+      }
+      await expect(documents).toBeFocused();
+      await page.keyboard.press("Enter");
+    } else {
       await nav.getByRole("link", { name: "Documents", exact: true }).click();
+      await expectCurrent(nav, "Documents");
+    }
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Documents",
     );
@@ -126,6 +206,7 @@ for (const width of [320, 390, 1280]) {
         exact: true,
       });
       await reopen.click();
+      await expectCurrent(page.getByRole("dialog"), "Documents");
       await page.keyboard.press("Escape");
       await expect(reopen).toBeFocused();
       await reopen.click();
@@ -137,11 +218,7 @@ for (const width of [320, 390, 1280]) {
       await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
       await page.setViewportSize({ width, height: 844 });
     }
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth,
-      ),
-    ).toBe(true);
+    await expectNoOverflow(page);
     await evidence(
       info,
       page,
@@ -162,26 +239,45 @@ for (const width of [320, 390, 1280]) {
       },
     );
   });
+
+  // Keep the original desktop title and check ID used by verify-evidence.py.
+  const suffix = width === 1280 ? "" : ` at ${width}px`;
+  test(`navigation direct links refresh and local role guards${suffix}`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width, height: 844 });
+    await checkRoutes(page, info, width, suffix);
+  });
 }
-test("navigation direct links refresh and local role guards", async ({
-  page,
-}, info) => {
-  await page.goto(URL + "/tasks/TASK-01/edit?role=viewer");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Access restricted",
-  );
-  await expect(page.getByLabel("Task title", { exact: true })).toHaveCount(0);
-  await page.reload();
-  await expect(
-    page.getByRole("region", { name: "Restricted destination" }),
-  ).toBeVisible();
-  await page.goto(URL + "/admin?role=viewer");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Access restricted",
-  );
-  await expect(
-    page.getByRole("link", { name: "Administration", exact: true }),
-  ).toHaveCount(0);
+
+async function checkRoutes(page, info, width, suffix) {
+  const heading = page.getByRole("heading", { level: 1 });
+  for (const role of ["editor", "viewer"]) {
+    await page.goto(URL + "/overview?role=" + role);
+    await expectDestinations(page, width, role);
+  }
+  for (const route of ["/billing", "/admin", "/tasks/TASK-01/edit"]) {
+    await page.goto(URL + route + "?role=viewer");
+    await expect(heading).toHaveText("Access restricted");
+    await expectNoOverflow(page);
+    await expect(
+      page.getByRole("link", { name: /^(Administration|Billing)$/ }),
+    ).toHaveCount(0);
+    await expect(page.getByLabel("Task title", { exact: true })).toHaveCount(0);
+    await page.reload();
+    await expect(
+      page.getByRole("region", { name: "Restricted destination" }),
+    ).toBeVisible();
+    await expect(page.getByLabel("Task title", { exact: true })).toHaveCount(0);
+  }
+  await page.getByRole("link", { name: "Return to tasks" }).click();
+  await expect(page).toHaveURL(URL + "/tasks?role=viewer");
+  await page.getByRole("link", { name: original }).click();
+  await expect(page).toHaveURL(URL + "/tasks/TASK-01?role=viewer");
+  await expect(heading).toHaveText(original);
+  await expect(page.getByRole("link", { name: "Edit task" })).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveURL(URL + "/tasks?role=viewer");
   await page.goto(URL + "/tasks/TASK-02/edit?role=editor");
   await page
     .getByLabel("Task title", { exact: true })
@@ -201,17 +297,21 @@ test("navigation direct links refresh and local role guards", async ({
   expect(await page.getByRole("heading", { level: 1 }).textContent()).toBe(
     "  Exact entered title South  ",
   );
-  expect(new globalThis.URL(page.url()).pathname).toBe("/tasks/TASK-02");
+  await expect(page).toHaveURL(URL + "/tasks/TASK-02?role=editor");
   await page.reload();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Procurement review — distinguishing suffix South",
   );
+  await page.goto(URL + "/unknown?role=viewer");
+  await expect(heading).toHaveText("Not found");
+  await page.getByRole("link", { name: "Open tasks" }).click();
+  await expect(page).toHaveURL(URL + "/tasks?role=viewer");
   await page.goto(URL + "/tasks/UNKNOWN");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Not found");
+  await expect(heading).toHaveText("Not found");
   await evidence(
     info,
     page,
-    "navigation routes and roles",
+    "navigation routes and roles" + suffix,
     [
       {
         state: "direct-routes",
@@ -223,11 +323,11 @@ test("navigation direct links refresh and local role guards", async ({
     {
       state: "not-found",
       trigger:
-        "viewer edit/admin direct, refresh, editor direct save, refresh, unknown ID",
+        "editor/viewer links, viewer billing/admin/edit refresh, role history, editor save/reset, unknown route/ID",
       criterion: "local role and route contracts; not production authorization",
     },
   );
-});
+}
 test("navigation baseline retains all editor destinations and save behavior", async ({
   page,
 }) => {

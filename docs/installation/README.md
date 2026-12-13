@@ -12,7 +12,7 @@ This guide explains how to install, verify, update, and rollback an independent,
 
 ## Installation
 
-The installer copies only runtime instructions, references, and the license (`SKILL.md`, `references/**`, `LICENSE`) into `<project>/.agents/skills/mobile-web-ui-ux-skill`. It enforces an exclusive destination check and will reject overwrites, symlinks, or source repository overlap.
+The installer copies only `SKILL.md`, `references/**`, `LICENSE` and the offline evidence exporter `scripts/pilot-evidence.py` into `<project>/.agents/skills/mobile-web-ui-ux-skill`. It enforces an exclusive destination check and will reject overwrites, symlinks, or source repository overlap.
 
 ### Step 1: Dry-Run (Verification without writing)
 
@@ -30,7 +30,7 @@ make install-dry-run DEST="/path/to/your/project"
 
 Expected output:
 ```text
-[dry-run] Validated mobile-web-ui-ux-skill v0.1.1 -> /path/to/your/project/.agents/skills/mobile-web-ui-ux-skill
+[dry-run] Validated mobile-web-ui-ux-skill v0.5.0 -> /path/to/your/project/.agents/skills/mobile-web-ui-ux-skill
 ```
 
 ### Step 2: Install
@@ -49,7 +49,7 @@ make install DEST="/path/to/your/project"
 
 Expected output:
 ```text
-Installed mobile-web-ui-ux-skill v0.1.1 to /path/to/your/project/.agents/skills/mobile-web-ui-ux-skill
+Installed mobile-web-ui-ux-skill v0.5.0 to /path/to/your/project/.agents/skills/mobile-web-ui-ux-skill
 ```
 
 ## Checking Skill Version and Updating
@@ -72,17 +72,17 @@ make check-version DEST="/path/to/your/project"
 Output when up to date:
 ```text
 Target project: /path/to/your/project
-Installed version: v0.1.1
-Available source version: v0.1.1
+Installed version: v0.5.0
+Available source version: v0.5.0
 Status: UP_TO_DATE (Installed skill is up to date with source)
 ```
 
 Output when an update is available:
 ```text
 Target project: /path/to/your/project
-Installed version: v0.1.0
-Available source version: v0.1.1
-Status: UPDATE_AVAILABLE (Run with --update to update safely)
+Installed version: v0.4.1
+Available source version: v0.5.0
+Status: UPDATE_AVAILABLE (A newer source version v0.5.0 is available. Run with --update to update)
 ```
 
 ### Self-Update with Safe Backup & Rollback
@@ -117,11 +117,13 @@ Both OpenAI Codex and Google Antigravity recognize the shared `.agents/skills` d
 
 | Agent Runtime | Discovery Mechanism | Invocation Method | Notes |
 |---|---|---|---|
-| **OpenAI Codex** | Workspace `.agents/skills` directory | Explicit slash command (e.g. `/mobile-web-ui-ux-skill`) or task description mentioning skill | Reload/restart session if skill was added while session was running |
+| [**OpenAI Codex CLI**](https://developers.openai.com/codex/skills/) | Workspace `.agents/skills` directory | Mention `$mobile-web-ui-ux-skill` in the prompt | Reload/restart session if skill was added while session was running |
 | **Google Antigravity** | Workspace `.agents/skills` directory | Natural-language prompt mentioning skill name or IDE active skills selector | In Antigravity IDE, verify skill appears under Customizations; App/CLI supports slash commands |
 
 > [!NOTE]
 > Documented agent capability differs from verified runtime execution. A manual `SKILL.md` read by an agent is an emergency fallback, not proof of automated skill discovery.
+
+See the [disposable smoke replay](installation-smoke.md) to distinguish an installed copy, native discovery, and an agent actually loading a relevant reference.
 
 ## Removal
 
