@@ -50,3 +50,5 @@ CONFIG
 npm test -- --config="$out/nav.config.cjs" navigation.spec.cjs
 echo "Run output: $out"
 ```
+
+Follow-up: [paired title correction and source parity review](navigation-contract-parity.md). The frozen app byte-parity criterion remains unmet; the paired checks are standalone diagnostics.
