@@ -1,19 +1,22 @@
 # Development Roadmap
 
-Use this page to choose the next work; phase files track task-level DoD, evidence and remaining work. Their checklists are manually reconciled with source and executed evidence; Git preserves earlier planning states. Existing task journeys extend the MVP scope without replacing its original Dashboard/Navigation/Form commitment.
+**Useful alpha · release on HOLD.** Reconciled through `47ac1f8` (PR #26), 2026-12-13. The revisions below identify the inputs each report actually checked. No full-suite result is claimed for this snapshot. The [original MVP](mvp-scope.md) still requires Dashboard, Navigation and Form; the additional journeys do not replace those commitments.
 
 ## Evidence and open work
 
-| Area | Evidence owner | Remaining boundary |
+The [skill](../SKILL.md) uses direct playbook references. The [decision pilot](decision-rules/README.md) and [Tier A record](../tests/reports/regression-261015-tier-a.md) support targeted review, not a general performance claim.
+
+| Work and evidence | Checked revision | Result and limit |
 | --- | --- | --- |
-| Product scope and skill foundation | [Product scope](product-scope.md), [MVP scope](mvp-scope.md), [runtime entry point](../SKILL.md), [validator](../scripts/validate_skill.py) | Structural checks do not prove agent activation, mode behavior or installation in a supported agent. |
-| Decision guidance | [Runtime playbook routes](../SKILL.md), [decision cases](../evals/decisions/), [Tier A regression record](../tests/reports/regression-261015-tier-a.md) | Targeted regressions do not establish general decision quality or skill superiority. |
-| Implemented task journeys | [Task acceptance](mobile-task-acceptance.md), [task browser suite](../tests/task-ux/), [navigation evidence](../tests/reports/navigation-261213-browser-evidence.md) | Headless checks cover orders, comparison, request form and navigation. Navigation has a documented source difference; links were checked, not every destination end to end. |
-| Automated verification | [CI workflow](../.github/workflows/validate.yml), [current-run evidence verifier](../tests/task-ux/verify-evidence.py) | Refer to run-specific evidence for results; checked-in artifacts do not prove the current revision passed. |
-| Browser/PWA specialization | [P05 status](phases/p05-mobile-browser-pwa-specialization.md), [browser suite](../tests/task-ux/pwa-browser.spec.cjs), [device matrix](../evals/results/pwa-device-matrix.md) | Four touch viewports in a tab and mocked standalone mode do not verify a real keyboard, installation, native permissions or push delivery. |
-| Human and device verification | [Verification criteria](../references/verification-criteria.md), [recorded limits](../tests/reports/task-ux-evidence.md) | Actual picker selection, physical keyboard/touch, screen reader, human discoverability and translation/zoom review remain open. |
-| Installation and activation | [v0.5.0 smoke test](installation/installation-smoke.md) | Packaging, upgrade, rollback and Codex CLI discovery passed. Model activation and task-reference loading remain unverified for this version. |
-| Controlled comparison | [Tier B protocol](../evals/comparison-protocol.md), [FORM-03 preflight](../evals/tier-b/preflight.md), [evaluation record](../evals/results/decision-evaluation.md) | A synthetic dry run checked staging and blinding. Tier B remains `NOT RUN`: require matched controls, an access boundary and independent review. |
+| #21 [Comparison focus and RGB replay](../tests/reports/mobile-repro-browser-profile-261213.md) | `3e2904a` | Fixed keyboard focus hidden by the sticky label. 8/8 focused repeats and 154/154 Chromium cases passed with the Linux RGB profile. This run predates the expanded verifier. |
+| #20 [Integrated evidence gate](../tests/reports/p06-05-evidence-verifier.md) | `221a4bc` | 11 builds, 154/154 Chromium cases, 139 mandatory titles, 43 exact image pairs and 62 rejection probes passed. Zero skips, including unpinned titles. This ran on a cloud checkout, **not** in [GitHub Actions](../.github/workflows/validate.yml). |
+| #22 [Codex Gate 2](installation/codex-gate2-isolated-261213.md) | `548a9bf` | **NOT RUN**: exit 1, zero events. [Packaging and discovery](installation/installation-smoke.md) do not prove model reads or mode behavior. The earlier Antigravity observation is not a v0.5.0 retest. |
+| #23 [FORM-03 paired controls](../evals/tier-b/paired-controls.md) | Tools checked against `548a9bf`; fixture and skill frozen at `59ff951` | 5/5 coordinator tests, zero model calls. **Tier B NOT RUN**: no enforced isolation evidence, generated pair or independent review. |
+| #24 [Release review](release-process.md) | `548a9bf` | Installation smoke repeated: 30 files, 61 local links, upgrade and rollback checked. [Inventory](release-inventory.md) distinguishes the installed payload from source and development materials. No clearance to publish. |
+| #25 [Navigation diagnostic](../tests/reports/navigation-contract-parity.md) | App inputs at `548a9bf` | Standalone 7/7 twice; existing navigation suite 8/8 separately. Shared data match, but only the candidate clears a stale title error. **Strict app byte parity NOT MET**. Do not rank navigation using that correction. |
+| #26 [Font notices](release-inventory.md#dejavu-sans-fixtures) | Font bytes checked at `22440ab` | [Embedded notices](../tests/task-ux/fonts/EMBEDDED-NOTICES.txt) now include Arev. Keep them with the [packaging notice](../tests/task-ux/fonts/LICENSE) when distributing the fonts. Neither font is installed with the skill. Artifact review remains open. |
+
+**Physical devices: NOT RUN.** The [PWA matrix](../evals/results/pwa-device-matrix.md) separates four Chromium touch viewports in tab and mocked standalone modes from actual iOS and Android sessions. No native keyboard, picker, screen reader, installation, permission or delivery result follows from emulation. Human task discovery and real zoom remain separate [verification work](../references/verification-criteria.md).
 
 ## External-project reporting (P04/P06)
 
@@ -21,20 +24,17 @@ The [cross-project evidence contract](../references/external-pilot-evidence.md) 
 
 ## Next work, in order
 
-1. **Reconcile implementation records with CI evidence.** The [request fixture API](../evals/implementations/task-first/request-form/server.js) now hashes received file bytes, the [request regression suite](../tests/task-ux/request-form.spec.cjs) checks actual multipart content, and [redaction tests](../scripts/tests/test_archive_redaction.py) cover Linux/Windows/WSL paths. Confirm these against clean-commit CI without rewriting historical tests or claiming general secret removal.
-2. **Review navigation against the original contract.** [Focused Chromium runs](../tests/reports/navigation-261213-browser-evidence.md) covered the [navigation scenario](../evals/scenarios/navigation.md) at 320, 390 and 1280 CSS pixels. Resolve the byte-parity exception: only the candidate clears a stale validation error on nonblank input. Keep the baseline unchanged for replay. Verify model activation and a task-specific reference read in a disposable project before any real-project pilot.
-3. **Validate existing journeys with people and devices.** Use the [device matrix](../evals/results/pwa-device-matrix.md) and [manual steps](../evals/tests/pwa-device-manual.md). Focus on keyboard/picker/error recovery, screen-reader traversal, zoom/long labels and bulk-action discovery. Keep unavailable checks `NOT RUN` and separate tab from installed-app results.
-4. **Measure the skill's contribution.** Use the [FORM-03 preparation steps](../evals/tier-b/preflight.md) for a bounded, independently reviewed Tier B trial. Repeat before generalizing. Fixture correctness and generated-agent performance are separate claims.
-5. **Prepare a bounded release.** Verify installation, activation and mode behavior in an explicitly tested agent. Synchronize published capability claims with that evidence.
-
-Browser/PWA specialization is in progress; distribution scaling follows the evidence gaps above. Do not add a retrieval engine, component library or extra stack merely to expand the feature list; require a demonstrated use case.
+1. **Freeze the next candidate.** Record the clean SHA, artifact and supported runtimes. Run the [offline checks](release-process.md) and [full pinned replay](../tests/reports/p06-05-evidence-verifier.md#replay-on-a-clean-linux-checkout) with fresh evidence. Preserve failures. Run [navigation parity](../tests/reports/navigation-contract-parity.md#reproduce-the-diagnostic) separately; it is outside default discovery.
+2. **Verify activation on an authorized isolated runner.** Follow the [Gate 2 handoff](installation/codex-gate2-isolated-261213.md). Require actual project-local skill and task-reference reads and a completed audit, not CLI discovery. Check each claimed agent and mode separately.
+3. **Run independent checks as resources become available.** The [P05 device handoff](phases/p05-mobile-browser-pwa-specialization.md#device-handoff) and [controlled FORM-03 trial](../evals/tier-b/paired-controls.md) can proceed separately with their own approvals and evidence. Keep the original navigation pair frozen. A strict comparison needs a reviewed successor pair with the same corrected editor on both sides.
+4. **Decide what can ship.** Reconcile claims against the actual evidence, review notices and provenance for the exact artifact, and obtain [maintainer sign-off](release-process.md). Do not tag or publish on the strength of a fixture run.
 
 ## Release boundaries
 
-- **Foundation:** runtime instructions and structural validation exist. Structural PASS alone does not prove behavioral reliability.
-- **Useful alpha:** implemented fixture tasks have recorded automated evidence. This is the supported maturity description.
-- **Original MVP completion:** executable Dashboard/Navigation/Form checks with desktop regressions investigated. The navigation suite exists; review its documented source-parity exception before closing the original contract.
-- **Broader readiness claims:** require evidence matching the claim. Headless geometry does not prove physical keyboard or screen-reader behavior; fixture improvements do not prove skill superiority. A comparative claim requires Tier B evidence.
+- **Useful alpha:** scoped fixture and packaging evidence exists. This is the supported description.
+- **Original MVP:** keep open while the [navigation contract](../evals/scenarios/navigation.md) still requires byte parity. Desktop preservation and [task acceptance](mobile-task-acceptance.md) remain part of verification.
+- **Broader claims:** require evidence matching the device, agent or comparison. A comparative claim requires [Tier B](../evals/comparison-protocol.md); a real-project pilot requires [separate approval](installation/real-project-pilot.md).
+- **Scaling:** keep direct references unless measurement justifies a retrieval engine, new stack or component library.
 
 ## Phase references
 
