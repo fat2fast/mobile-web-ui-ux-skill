@@ -1,0 +1,11 @@
+* { box-sizing: border-box; }
+body { margin: 0; color: #192b29; background: #faf8f2; font: 1rem/1.45 system-ui, sans-serif; }
+main { max-width: 42rem; margin: auto; padding: 1.25rem 1rem 5.5rem; }
+.brand { color: #28614d; font-weight: bold; }
+h1 { line-height: 1.15; margin: 0; }
+#status { color: #883522; font-weight: bold; }
+label { display: block; margin: 1rem 0; }
+input, textarea, button { display: block; width: 100%; font: inherit; padding: .6rem; border-radius: .35rem; }
+input, textarea { margin-top: .3rem; border: 1px solid #758985; }
+footer { position: fixed; inset: auto 0 0; background: white; border-top: 1px solid #ccc; padding: .75rem 1rem; }
+button { margin: auto; max-width: 40rem; background: #195344; color: white; border: 0; }
