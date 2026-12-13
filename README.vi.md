@@ -20,7 +20,7 @@ Skill này tập trung vào **cách người dùng thao tác thực tế trên �
 - **Tương thích với code hiện tại:** tái sử dụng component và design token sẵn có; giữ nguyên nhận diện thương hiệu, trải nghiệm desktop, routing, phân quyền và logic nghiệp vụ.
 - **Kiểm chứng thay đổi:** kiểm tra trên các viewport điện thoại tiêu biểu và luồng tương tác thực tế khi có công cụ test; phân biệt rõ kết quả đã kiểm chứng và giả định chưa kiểm tra.
 
-Skill hỗ trợ tốt website mobile và ứng dụng web responsive. Skill có thể định hướng thiết kế mobile view trong các dự án PWA, trong khi các phép kiểm chuyên sâu cho từng trình duyệt hoặc PWA đã cài đặt sẽ được bổ sung ở các giai đoạn sau.
+Skill hỗ trợ website mobile, ứng dụng web responsive và [các tình huống trên trình duyệt/PWA](docs/phases/p05-mobile-browser-pwa-specialization.md). Bộ test Chromium mô phỏng chế độ standalone, chưa kiểm chứng ứng dụng đã cài hoặc điện thoại thật.
 
 ## Đối tượng sử dụng
 
@@ -67,7 +67,7 @@ make check-version DEST=/duong/dan/du-an
 make update DEST=/duong/dan/du-an
 ```
 
-Bộ cài đặt sẽ đặt `SKILL.md`, `references/**` và `LICENSE` tại `<project>/.agents/skills/mobile-web-ui-ux-skill/`. Cả OpenAI Codex và Google Antigravity đều hỗ trợ nhận diện vị trí này tại thư mục gốc workspace. Xem chi tiết tại [Hướng dẫn cài đặt](docs/installation/README.vi.md) và [Runbook pilot dự án thật](docs/installation/real-project-pilot.md) để biết thêm về quy trình kích hoạt, cập nhật, rollback và xử lý sự cố. Nếu agent không tự phát hiện skill, có thể yêu cầu agent đọc trực tiếp file `SKILL.md` đã cài.
+Bộ cài đặt sao chép `SKILL.md`, `references/**`, `LICENSE` và `scripts/pilot-evidence.py` vào `<project>/.agents/skills/mobile-web-ui-ux-skill/`. [Kiểm thử v0.5.0](docs/installation/installation-smoke.md) xác nhận cài đặt, cập nhật, khôi phục phiên bản cũ và khả năng tự phát hiện skill của Codex CLI. Việc phát hiện skill chưa chứng minh model đã nạp skill. Xem [hướng dẫn cài đặt](docs/installation/README.vi.md) để kích hoạt trên Codex và Antigravity, và đọc [quy trình thử nghiệm](docs/installation/real-project-pilot.md) trước khi áp dụng cho dự án thật.
 
 ### 2. Tạo hai project để đối chứng
 
@@ -141,7 +141,9 @@ Lệnh này kiểm tra cấu trúc skill, metadata và liên kết nội bộ; n
 
 **Useful alpha với các tác vụ mobile đã kiểm chứng trên fixture.** Bên cạnh retrofit dashboard/form lịch sử, repo có triển khai theo tác vụ cho orders, bảng so sánh và form yêu cầu theo ngữ cảnh. Xem [hợp đồng nghiệm thu](docs/mobile-task-acceptance.md), [bộ test browser](tests/task-ux/) và [bằng chứng đã ghi](tests/reports/task-ux-evidence.md) để biết phạm vi và giới hạn. [Hồi quy Tier A mới với skill](tests/reports/regression-261015-tier-a.md) đạt bốn case tư vấn và hai phản ví dụ; biến thể yêu cầu code form có phép kiểm riêng. [Kiểm tra Chromium trước/sau](tests/reports/retrofit-261015-browser-evidence.md) chạy các tác vụ dashboard và form ở kích thước điện thoại và desktop, có ảnh chụp và giới hạn rõ ràng. Sáu cặp output thăm dò cũ vẫn [được lưu](tests/reports/261014-mobile-ux-skill-comparison-review.md). Đối chứng skill Tier B vẫn `NOT RUN`; các kết quả trên fixture chưa chứng minh mức tăng khả năng sử dụng nói chung hay hành vi trên điện thoại thật.
 
-Các bước tiếp theo gồm kiểm thử chạy được cho [kịch bản navigation ban đầu](evals/scenarios/navigation.md), kiểm tra tập trung trên điện thoại thật và công nghệ hỗ trợ, rồi đối chứng Tier B có kiểm soát. Các tác vụ comparison/request-form mới không thay thế cam kết navigation đó. Hướng dẫn browser/PWA chuyên sâu đi sau các khoảng trống bằng chứng này. Xem [MVP scope](docs/mvp-scope.md), [kết quả decision](evals/results/decision-evaluation.md) và [roadmap](docs/roadmap.md).
+[Bộ test điều hướng](tests/reports/navigation-261213-browser-evidence.md) đã kiểm tra menu theo vai trò, liên kết trực tiếp, chỉnh sửa và thao tác Back ở độ rộng 320, 390 và 1280 CSS pixel. Bản gốc và bản cải tiến khác nhau ở thời điểm xóa thông báo lỗi nhập liệu. [Ma trận kiểm thử PWA](evals/results/pwa-device-matrix.md) tách riêng kết quả mô phỏng focus và thu phóng khỏi các mục cần điện thoại thật.
+
+Tiếp theo: xác minh model thực sự nạp skill, kiểm thử trên điện thoại với công nghệ hỗ trợ và chạy đối chứng có kiểm soát. [Bước chạy thử FORM-03](evals/tier-b/preflight.md) dùng câu trả lời giả lập để kiểm tra công cụ đánh giá, chưa đo hiệu quả của skill. Xem [phạm vi MVP](docs/mvp-scope.md), [kết quả đánh giá quyết định](evals/results/decision-evaluation.md) và [lộ trình](docs/roadmap.md).
 
 ## Đóng góp
 
