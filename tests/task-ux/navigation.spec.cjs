@@ -102,16 +102,15 @@ for (const width of [320, 390, 1280]) {
     await expectCurrent(nav, "Tasks");
     await expectNoOverflow(page);
     const detailUrl = page.url();
-    const popupPromise = page.context().waitForEvent("page");
+    const popupPromise = page.waitForEvent("popup");
     await page
       .getByRole("link", { name: "Edit task", exact: true })
       .click({ modifiers: ["Control"] });
     const popup = await popupPromise;
-    await popup.waitForLoadState();
+    // The initial about:blank document can finish loading before the edit route.
+    await expect(popup).toHaveURL(URL + "/tasks/TASK-01/edit?role=editor");
+    await expect(popup.getByRole("heading", { level: 1 })).toHaveText("Edit task");
     expect(page.url()).toBe(detailUrl);
-    expect(new globalThis.URL(popup.url()).pathname).toBe(
-      "/tasks/TASK-01/edit",
-    );
     await popup.close();
     await page.getByRole("link", { name: "Edit task", exact: true }).click();
     await expectCurrent(nav, "Tasks");
