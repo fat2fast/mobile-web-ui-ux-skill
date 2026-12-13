@@ -102,7 +102,8 @@ for (const width of [320, 390, 1280]) {
     await expectCurrent(nav, "Tasks");
     await expectNoOverflow(page);
     const detailUrl = page.url();
-    const popupPromise = page.waitForEvent("popup");
+    // Ctrl+click opens a background tab without a guaranteed opener.
+    const popupPromise = page.context().waitForEvent("page");
     await page
       .getByRole("link", { name: "Edit task", exact: true })
       .click({ modifiers: ["Control"] });
