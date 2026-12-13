@@ -27,17 +27,13 @@ any imported text, examples and code for origin, modifications and attribution.
 
 ## Repository and development materials, not installed
 
-- **Fonts:** [visual harness](../tests/task-ux/visual-fonts.cjs) injects
+- **Fonts:** The [visual harness](../tests/task-ux/visual-fonts.cjs) injects
   [DejaVu Sans Book](../tests/task-ux/fonts/DejaVuSans.ttf) and
-  [Bold](../tests/task-ux/fonts/DejaVuSans-Bold.ttf), both 2.37.
-  SHA-256 prefixes: `ae7b7855e115` and `5c1247acef7f` respectively. Both
-  binaries’ OpenType name records 0 and 13 identify Bitstream and
-  Tavmjong Bah/Arev; compare the [upstream 2.37 notice](https://raw.githubusercontent.com/dejavu-fonts/dejavu-fonts/version_2_37/LICENSE).
-  The [adjacent Debian-format notice](../tests/task-ux/fonts/LICENSE) describes
-  Bitstream Vera, public-domain DejaVu changes and a separate Debian packaging
-  stanza, without the Arev section. **Open for a source/font bundle:** reconcile
-  the exact upstream origin and full accompanying notices before redistribution.
-  This discrepancy does not establish that the binaries contain no attribution.
+  [Bold](../tests/task-ux/fonts/DejaVuSans-Bold.ttf) 2.37. Neither ships with
+  the skill. Keep the [embedded notices](../tests/task-ux/fonts/EMBEDDED-NOTICES.txt)
+  **and** [existing packaging notice](../tests/task-ux/fonts/LICENSE) with
+  the fonts. The latter alone lacks the Arev section. See the
+  [byte checks](#dejavu-sans-fixtures) before reviewing a source bundle.
 - **Examples and evidence:** 66 tracked PNGs include 43 regression baselines.
   Inspect the [catalog illustration](../evals/fixtures/catalog/src/main.jsx)
   and [PWA icon](../evals/fixtures/pwa-browser/server.cjs) embedded as SVG, not
@@ -47,6 +43,80 @@ any imported text, examples and code for origin, modifications and attribution.
   historical retrofits outside the [11-build list](../tests/task-ux/collect-build-results.py))
   and [one test lockfile](../tests/task-ux/package-lock.json). No tracked
   `node_modules` or `dist` tree. Chromium, Node and tooling are not the skill payload.
+
+### DejaVu Sans fixtures
+
+At [22440ab](https://github.com/fat2fast/mobile-web-ui-ux-skill/commit/22440ab4106cb555bfe89bcdf081bf86419b8ac4)
+both TTFs match [Ubuntu fonts-dejavu-core 2.37-8](https://archive.ubuntu.com/ubuntu/pool/main/f/fonts-dejavu/fonts-dejavu-core_2.37-8_all.deb)
+byte for byte. The package copyright file matches the existing `LICENSE`
+apart from two trailing spaces. This identifies matching artifacts, not
+the original download route. The `debian/*` stanza describes packaging.
+
+The new notice preserves OpenType name IDs 0 and 13 from **both** fonts.
+The Bitstream Vera and Arev sections match [upstream 2.37](https://github.com/dejavu-fonts/dejavu-fonts/blob/0eda8a319c08835009849583cd090bb5b141ce25/LICENSE)
+word for word. The embedded introductory spelling “Tavmjung” is unchanged;
+the copyright lines say “Tavmjong”. The upstream file also covers a separate
+math font not in this fixture. Check notice retention, naming of modified
+fonts, standalone sale and promotional use against the full terms. **HOLD**
+a source/font bundle on a mismatch or unresolved review; this is not release
+approval.
+
+Reproduce offline from the root with Python 3 and fontTools (audit only,
+checked with 4.61.1). Compare both platforms, preserving UTF-8 text and LF:
+ID 0 + LF + ID 13 + LF is 4,919 bytes. Only two trailing ASCII spaces on
+lines 52 and 79 are removed for the 4,917-byte copy.
+
+For the optional package comparison, save the linked Ubuntu archive as
+`fonts.deb` and the upstream [raw LICENSE](https://raw.githubusercontent.com/dejavu-fonts/dejavu-fonts/0eda8a319c08835009849583cd090bb5b141ce25/LICENSE)
+as `upstream.txt` outside the repo. With `dpkg-deb` available, replace
+`audit = None` with e.g. `audit = "/tmp/font-audit"`. Nothing is installed or extracted
+to disk.
+
+```sh
+python3 -EB - <<'PY'
+import io, subprocess, tarfile
+from hashlib import sha256
+from pathlib import Path
+from fontTools.ttLib import TTFont
+
+audit = None
+root = Path("tests/task-ux/fonts")
+notice = (root / "EMBEDDED-NOTICES.txt").read_bytes()
+fonts = {
+    "DejaVuSans.ttf": "ae7b7855e115a5966d8b1b3f80f254ccc117ec86f9965e202ee2940453837280",
+    "DejaVuSans-Bold.ttf": "5c1247acef7f2b8522a31742c76d6adcb5569bacc0be7ceaa4dc39dd252ce895",
+}
+for name, digest in fonts.items():
+    path = root / name
+    assert sha256(path.read_bytes()).hexdigest() == digest
+    with TTFont(path) as font:
+        for platform in [(1, 0, 0), (3, 1, 1033)]:
+            names = font["name"]
+            assert names.getName(5, *platform).toUnicode() == "Version 2.37"
+            raw = b"".join(names.getName(i, *platform).toUnicode().encode() + b"\n" for i in (0, 13))
+            assert sha256(raw).hexdigest() == "32e68a20bbb06fb7b97c55146b75208fbbc5abd91a60030be2707c142f3a9d9e"
+            assert [i for i, line in enumerate(raw.splitlines(), 1) if line.endswith(b" ")] == [52, 79]
+            assert raw.replace(b" \n", b"\n") == notice
+    print(name, "OK")
+
+if audit:
+    deb = (Path(audit) / "fonts.deb").read_bytes()
+    upstream = (Path(audit) / "upstream.txt").read_bytes()
+    assert sha256(deb).hexdigest() == "40049660c194f3b8a2541fc7369efebb10e9f94bdac836a2f38fafedd10fa73a"
+    assert sha256(upstream).hexdigest() == "7a083b136e64d064794c3419751e5c7dd10d2f64c108fe5ba161eae5e5958a93"
+    data = subprocess.check_output(["dpkg-deb", "--fsys-tarfile", "-"], input=deb)
+    with tarfile.open(fileobj=io.BytesIO(data)) as package:
+        for name in fonts:
+            member = package.extractfile("./usr/share/fonts/truetype/dejavu/" + name)
+            assert member.read() == (root / name).read_bytes()
+        copyright_file = package.extractfile("./usr/share/doc/fonts-dejavu-core/copyright").read()
+        assert copyright_file.replace(b" \n", b"\n") == (root / "LICENSE").read_bytes()
+    def sections(text):
+        return text.split(b"Bitstream Vera Fonts Copyright", 1)[1].split(b"TeX Gyre DJV Math", 1)[0].split()
+    assert sections(upstream) == sections(notice)
+    print("Package and upstream sections OK")
+PY
+```
 
 ### Primary notice spot checks
 
