@@ -1,0 +1,26 @@
+.queue {
+  overflow-x: auto;
+}
+
+.queue table {
+  width: 100%;
+  min-width: 44rem;
+  border-collapse: collapse;
+}
+
+.queue th,
+.queue td {
+  padding: 0.75rem;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.queue button {
+  height: 22px;
+  font-size: 12px;
+}
+
+.queue button[aria-pressed="true"] {
+  border: 2px solid currentColor;
+  font-weight: bold;
+}
