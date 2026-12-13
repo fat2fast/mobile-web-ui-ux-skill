@@ -1,0 +1,62 @@
+name: Mobile UX feedback
+description: Report a reproducible bug, suggest a mobile task or propose a decision rule.
+title: "[Mobile UX] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Use a public fixture or invented examples only.
+        Do not post private code, customer data, URLs from private projects, credentials,
+        logs, screenshots or evidence packages. If you cannot share a safe example, stop here.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Feedback type
+      options:
+        - Bug report
+        - Mobile UX scenario
+        - Decision rule proposal
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Skill version or public skill commit
+      description: Use the version from SKILL.md or the revision of this repository, not a private project.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser version, viewport and device
+      description: Distinguish a real phone from emulation. For a text-only review, say NOT RUN and name the intended environment.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: User task and steps to reproduce
+      description: Who is trying to do what? Give a minimal public fixture or synthetic example, starting state and numbered steps.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Observed pattern and expected outcome
+      description: Describe the obstacle and the observable result you expect. For a rule, name its ID if known, an alternative and when the rule should not apply.
+    validations:
+      required: true
+  - type: textarea
+    id: checks
+    attributes:
+      label: What you checked and what remains untested
+      description: Give each check, method and outcome. Use PASS or FAIL only for checks you ran, INFERRED for a design review and NOT RUN for untested behavior.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Public sharing
+      options:
+        - label: I reviewed the title and all responses. They contain no private data, secrets or unapproved material.
+          required: true

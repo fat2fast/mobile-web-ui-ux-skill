@@ -1,0 +1,52 @@
+{
+  "source_revision": "5ce9c0fd8e6807a78e7f2a104229d72aa03da04e",
+  "source_license": "MIT",
+  "reviewed_on": "2026-12-13",
+  "assessment": "INFERRED",
+  "rules": [
+    {
+      "id": "DATA-01",
+      "category": "data-display",
+      "source": "references/decisions/data-display.md",
+      "evidence": "evals/decisions/data-display-cases.md",
+      "when": "An operator looks up one order, checks its status and total, then follows up.",
+      "unless": "The task depends on comparing aligned columns or editing many rows at once.",
+      "choose": "Use a labeled list with order identity, status, total and a direct path to details and Follow-up. Keep the desktop table.",
+      "reject": "A wide table would put key fields and the action off screen during individual lookup.",
+      "limits": "The order fixture does not establish discoverability in a long queue. Do not add actions absent from the product."
+    },
+    {
+      "id": "DATA-02",
+      "category": "data-display",
+      "source": "references/decisions/data-display.md",
+      "evidence": "evals/decisions/data-display-cases.md",
+      "when": "A shopper compares the same prices, limits and warranties across products.",
+      "unless": "The task is a single lookup, or scrolling would lose row identity or keyboard access.",
+      "choose": "Keep a semantic comparison table with visible row labels, units, a scroll cue and keyboard access.",
+      "reject": "Separate product cards would force the shopper to remember each value while looking for the next one.",
+      "limits": "The fixture does not verify touch momentum, zoom or screen reader cell associations on a phone."
+    },
+    {
+      "id": "FORM-01",
+      "category": "forms",
+      "source": "references/decisions/forms.md",
+      "evidence": "evals/decisions/forms-cases.md",
+      "when": "A visitor sends a short message with a name and email in one coherent task.",
+      "unless": "The flow has distinct stages with separate validation or review requirements.",
+      "choose": "Keep one column, persistent labels, field errors and an in-flow submit action. Retain values on failure.",
+      "reject": "A wizard would introduce extra navigation and state recovery for three related fields.",
+      "limits": "Scenario only. Error focus, editing under a phone keyboard and resubmission are NOT RUN."
+    },
+    {
+      "id": "FORM-02",
+      "category": "forms",
+      "source": "references/decisions/forms.md",
+      "evidence": "evals/decisions/forms-cases.md",
+      "when": "Checkout has separate address, delivery and payment stages with per-stage validation and recoverable state.",
+      "unless": "Grouping is arbitrary or Back would lose valid entries or validation context.",
+      "choose": "Show progress and allow Back to edit delivery while preserving the existing payment and validation rules.",
+      "reject": "A single long bottom sheet would crowd several stages and compete with the on-screen keyboard.",
+      "limits": "Scenario only. Payment flow, Back after server rejection and physical keyboard checks are NOT RUN."
+    }
+  ]
+}
