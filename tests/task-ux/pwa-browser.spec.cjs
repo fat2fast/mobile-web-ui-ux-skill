@@ -1,3 +1,4 @@
+const { writeFile } = require('node:fs/promises');
 const { test, expect } = require('@playwright/test');
 const base = 'http://127.0.0.1:4187';
 
@@ -99,12 +100,16 @@ test('worker rejects private or redirected precache responses', async ({ page, r
   } finally { await request.post(base + '/control/assets?mode=safe'); }
 });
 
-test('simulated standalone keeps navigation and manifest scope rules', async ({ browser }) => {
-  const context = await browser.newContext();
+async function mockStandalone(context) {
   await context.addInitScript(() => {
     const real = window.matchMedia.bind(window);
     window.matchMedia = query => query === '(display-mode: standalone)' ? { matches: true, media: query, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent() { return false; } } : real(query);
   });
+}
+
+test('simulated standalone keeps navigation and manifest scope rules', async ({ browser }) => {
+  const context = await browser.newContext();
+  await mockStandalone(context);
   const page = await context.newPage();
   try {
     await controlled(page);
@@ -248,6 +253,82 @@ for (const width of [320, 390, 1280]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(page.locator('#status')).toHaveText('Saved');
+  });
+}
+
+// Check a control against the *visible* rectangle, including the pan offset at zoom.
+async function focusedControl(locator, state) {
+  await expect(locator).toBeFocused();
+  const result = await locator.evaluate(control => {
+    const { width, height, offsetLeft, offsetTop, scale } = window.visualViewport;
+    const { left, top, right, bottom } = control.getBoundingClientRect();
+    return {
+      viewport: { width, height, offsetLeft, offsetTop, scale },
+      bounds: { left, top, right, bottom },
+      inside: left >= offsetLeft && top >= offsetTop && right <= offsetLeft + width && bottom <= offsetTop + height,
+      hit: control.contains(document.elementFromPoint((left + right) / 2, (top + bottom) / 2)),
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    };
+  });
+  expect(result, state).toMatchObject({ inside: true, hit: true, overflow: 0 });
+  return { state, ...result };
+}
+
+for (const [width, height] of [[320, 568], [375, 667], [390, 844], [430, 932]]) {
+  test.describe(`touch viewport ${width}x${height}`, () => {
+    test.use({ isMobile: true, hasTouch: true, viewport: { width, height } });
+    for (const mode of ['tab', 'mock standalone']) {
+      test(`PWA mobile focus in ${mode} at ${width}px`, async ({ page, context, browser }, info) => {
+        if (mode === 'mock standalone') await mockStandalone(context);
+        await controlled(page);
+        await expect(page.locator('#display-mode')).toHaveText(mode === 'tab' ? 'Browser tab' : 'Standalone mode');
+
+        const draft = page.getByRole('textbox', { name: 'Draft' });
+        const save = page.getByRole('button', { name: 'Save', exact: true });
+        await draft.tap();
+        await page.keyboard.type('synthetic note');
+        // Height reduction only; no OS keyboard or browser chrome is present.
+        await page.setViewportSize({ width, height: 220 });
+        const measurements = [await focusedControl(draft, 'short draft')];
+        expect(measurements[0].viewport.height).toBeCloseTo(220, 0);
+        await page.keyboard.press('Tab');
+        measurements.push(await focusedControl(save, 'short save'));
+        await page.keyboard.press('Shift+Tab');
+
+        await page.setViewportSize({ width: height, height: width });
+        const session = await context.newCDPSession(page);
+        await session.send('Emulation.setPageScaleFactor', { pageScaleFactor: 2 });
+        await draft.evaluate(input => input.scrollIntoView({ block: 'center' }));
+        const zoom = await focusedControl(draft, 'landscape zoom after scroll');
+        expect(zoom.viewport.scale).toBeCloseTo(2);
+        expect(zoom.viewport.width).toBeCloseTo(height / 2, 0);
+        measurements.push(zoom);
+        await session.send('Emulation.setPageScaleFactor', { pageScaleFactor: 1 });
+
+        const menu = page.getByRole('button', { name: 'Open menu' });
+        await menu.tap();
+        const close = page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'Close menu' });
+        measurements.push(await focusedControl(close, 'landscape dialog'));
+        await page.screenshot({ path: info.outputPath('menu.png') });
+        await close.tap();
+        measurements.push(await focusedControl(menu, 'restored trigger'));
+
+        await page.setViewportSize({ width, height });
+        await expect(draft).toHaveValue('synthetic note');
+        await save.tap();
+        await expect(page.locator('#status')).toBeVisible();
+        await expect(page.locator('#status')).toHaveRole('status');
+        await expect(page.locator('#status')).toHaveText('Saved');
+        await expect(draft).toHaveValue('');
+        const report = info.outputPath('pwa-mobile.json');
+        await writeFile(report, JSON.stringify({
+          sha: process.env.SHA || 'unrecorded', run_id: process.env.RUN_ID || 'exploratory',
+          date: new Date().toISOString(), chromium: browser.version(), emulated: true,
+          mode, width, height, measurements,
+        }, null, 2));
+        await info.attach('pwa-mobile', { contentType: 'application/json', path: report });
+      });
+    }
   });
 }
 
