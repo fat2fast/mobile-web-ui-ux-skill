@@ -1,5 +1,6 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
+const { measure } = require('./contrast-helpers.cjs');
 
 const BASELINE_URL = 'http://127.0.0.1:4176';
 const IMPL_URL = 'http://127.0.0.1:4177';
@@ -92,28 +93,44 @@ test.describe('Aligned Comparison Table - Task-First Implementation', () => {
   });
 
   test('keyboard traversal navigates cells and triggers plan selection', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(IMPL_URL);
-
-    // Focus scroll container
-    await page.locator('.comparison-scroll-container').focus();
-
-    // Tab through interactive elements until reaching a selection button
-    let reachedButton = false;
-    for (let i = 0; i < 35; i++) {
-      await page.keyboard.press('Tab');
-      const activeTag = await page.evaluate(() => document.activeElement?.tagName);
-      const activeClass = await page.evaluate(() => document.activeElement?.className);
-      if (activeTag === 'BUTTON' && String(activeClass).includes('select-plan-btn')) {
-        reachedButton = true;
-        break;
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(IMPL_URL);
+      await page.locator('.comparison-scroll-container').focus();
+      const cells = page.locator('td.plan-cell');
+      await expect(cells).toHaveCount(24);
+      for (const cell of await cells.all()) {
+        await page.keyboard.press('Tab');
+        await expect(cell).toBeFocused();
       }
-    }
-    expect(reachedButton).toBe(true);
 
-    // Trigger selection with Enter key
-    await page.keyboard.press('Enter');
-    await expect(page.getByRole('status')).toContainText('Selected plan:');
+      // A focused button can be hidden under a sticky label. Check both directions
+      // and measure the rendered focus edge, not only document.activeElement.
+      const plans = ['Starter', 'Standard', 'Pro', 'Enterprise'];
+      for (const { key, names } of [
+        { key: 'Tab', names: plans },
+        { key: 'Shift+Tab', names: plans.slice(0, -1).reverse() },
+      ]) {
+        for (const name of names) {
+          await page.keyboard.press(key);
+          const button = page.getByRole('button', { name: 'Select ' + name, exact: true });
+          await expect(button).toBeFocused();
+          const visible = await button.evaluate(el => {
+            const rect = el.getBoundingClientRect();
+            const label = el.closest('tr')?.querySelector('th')?.getBoundingClientRect();
+            const scroller = el.closest('[role="region"]');
+            if (!label || !scroller) return false;
+            const end = scroller.getBoundingClientRect().left + scroller.clientLeft + scroller.clientWidth;
+            return el.matches(':focus-visible') && rect.left - 2 >= label.right && rect.right + 2 <= end;
+          });
+          expect(visible, width + 'px ' + key + ' ' + name + ' focus ring').toBe(true);
+          const focus = await measure(button, 'focus');
+          expect(focus.disposition, JSON.stringify(focus)).toBe('PASS');
+        }
+      }
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('status')).toHaveText('Selected plan: Starter Plan');
+    }
   });
 
   test('desktop layout at 1280px displays full comparison matrix without mobile cues', async ({ page }) => {

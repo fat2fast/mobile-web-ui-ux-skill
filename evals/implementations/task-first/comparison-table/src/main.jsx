@@ -18,6 +18,13 @@ const attributes = [
   { key: 'sla', label: 'Uptime SLA' },
 ];
 
+function revealKeyboardTarget({ target }) {
+  // A rapid Tab sequence can interrupt smooth panning with focus under a sticky row label.
+  if (target.closest('td') && target.matches(':focus-visible')) {
+    target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+  }
+}
+
 function App() {
   const [selectedPlan, setSelectedPlan] = useState('');
 
@@ -37,7 +44,7 @@ function App() {
       </div>
 
       <div className="comparison-wrapper relative">
-        <div className="overflow-x-auto comparison-scroll-container rounded-lg border border-gray-200 bg-white" role="region" tabIndex={0} aria-label="Cloud plans comparison matrix">
+        <div className="overflow-x-auto comparison-scroll-container rounded-lg border border-gray-200 bg-white" role="region" tabIndex={0} aria-label="Cloud plans comparison matrix" onFocus={revealKeyboardTarget}>
           <table className="comparison-table w-full border-collapse">
             <thead>
               <tr>
