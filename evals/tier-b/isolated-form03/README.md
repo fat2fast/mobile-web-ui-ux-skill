@@ -1,7 +1,7 @@
 # FORM-03 · Paper Kite synthetic project
 
-**Staging and mock handler: PASS. Browser replay, physical keyboard, model
-pair, independent review and controlled Tier B: NOT RUN.** This new exercise
+**Staging, mock handler and offline browser replay: PASS. Physical keyboard,
+model pair, independent review and controlled Tier B: NOT RUN.** This exercise
 tests the preparation of one advice comparison, not the quality of two answers.
 No user project, live service, external provider, real data, personal profile
 or device access is needed. No generator or reviewer is run by these tools.
@@ -71,22 +71,68 @@ server, browser retention test, or evidence of denied filesystem access.
 
 ### Matched replay outside generation
 
-If Python Playwright and its Chromium are **already available**, run
-`python3 -B evals/tier-b/isolated-form03/replay.py`. No dependency or
-browser download is performed. It stages its own dry pair, intercepts
-requests to a reserved invalid domain, and fulfills them from each tree's
-mock handler in fresh, offline contexts. It does not contact a real site.
-Browser executable unavailable during staging; replay remains **NOT RUN**.
+**10/10 offline browser checks passed on 2026-12-13.** At
+[1b22514](https://github.com/fat2fast/mobile-web-ui-ux-skill/commit/1b225145acf7d105c949bb97018f0114e19b8c69),
+both staged trees passed at 320×568, 375×812, 390×844, 430×932 and 1280×800.
+Each fresh context blocked service workers and fulfilled requests to
+`preview.invalid` from its tree's in-memory handler. Missing required fields
+and malformed email caused no POST. Submitting `REJECT` returned 422 and
+kept all eight values. Changing only the reference to `OK` returned 200 and
+`LOCAL-001`. The staged inputs still matched the dry-run manifest after replay.
 
-For both trees, replay `/` at 320×568, 375×812, 390×844, 430×932 and
-1280×800. Reject missing required fields and malformed email before POST.
-Fill **only** the invented values from the coordinator replay. Confirm
-`POST /api/submit` returns 422 for `REJECT`, all eight values remain, and
-changing just the reference to `OK` returns 200 and `LOCAL-001`. These
-are coordinator checks, not generator instructions. Inspect focus after
-rejection, reachability, paste, zoom and desktop continuity separately.
-Viewport dimensions do not establish touch, IME or physical keyboard
-clearance. These checks concern the starting project, not proposed changes.
+This was **viewport emulation of the starting form**, not a comparison of
+generated advice. Focus after rejection, reachability, paste, zoom, touch,
+IME and physical keyboard clearance were not tested. No generator or reviewer
+ran. **Controlled Tier B and live Codex Gate 2: NOT RUN.** The browser was
+used by the coordinator only; the generator permissions above do not change.
+
+For the standard check with Python Playwright and its browser already installed,
+run `python3 -B evals/tier-b/isolated-form03/replay.py` from the repo root.
+The initial staging lacked the executable. On the follow-up Linux cloud run,
+Playwright's default headless shell was still absent and the system Chromium
+launcher lacked its target. We used an existing **standalone Chromium
+158.0.8127.0** with CPython 3.12.16 and Python Playwright 1.62.0. No downloads
+or live endpoints. To reproduce that substitution, set `CHROME_BIN` to the
+absolute path of the same trusted executable. This checks its digest and
+calls the unchanged [replay functions](replay.py) from the pinned checkout:
+
+~~~sh
+python3 -IB - "${CHROME_BIN:?set the absolute path of the offline browser}" <<'PY'
+import hashlib, json, subprocess, sys, tempfile
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+exe = Path(sys.argv[1])
+expected = "78af8b346e62fd075f14f898754c867a217302095cac0efb5560f9307aff3121"
+with exe.open("rb") as f:
+    if hashlib.file_digest(f, "sha256").hexdigest() != expected:
+        raise SystemExit("Different browser binary")
+print(subprocess.check_output([str(exe), "--version"], text=True).strip())
+sys.path.insert(0, str(Path("evals/tier-b/isolated-form03").resolve()))
+import pair, replay
+
+with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
+    dest = Path(tmp) / "smoke"
+    pin = pair.prepare(dest)
+    with pw.chromium.launch(
+        executable_path=str(exe),
+        args=["--disable-background-networking", "--host-resolver-rules=MAP * ~NOTFOUND"],
+    ) as browser:
+        results = {
+            arm: [replay.run_path(browser, replay.preview(dest / arm), *size)
+                  for size in pair.DEVICES]
+            for arm in pair.ARMS
+        }
+        pair.check(dest, None, pin)
+        print(json.dumps({"browser": browser.version, "manifest": pin,
+                          "baseline_replay": results, "tier_b": "NOT RUN",
+                          "physical_keyboard": "NOT RUN"}))
+PY
+~~~
+
+A future trial needs two separate, access-tested, read-only workspaces with
+the matched limits above and a non-generating reviewer. Do not use an
+emulated form run or a dry-run packet as evidence for those controls.
 
 ## A future authorized trial needs new controls
 
